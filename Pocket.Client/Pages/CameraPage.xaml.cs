@@ -30,14 +30,7 @@ namespace Pocket.Client.Pages
             SwipeContainer.SwipePanUpdated += OnSwipePanUpdated;
             cameraView.CapabilitiesChanged += OnCameraCapabilitiesChanged;
             cameraView.DeviceOrientationChanged += OnDeviceOrientationChanged;
-            viewModel.ShellModel.OnAccentColorChanged += _ =>
-            {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    UpdateFlashButtonAppearance();
-                    UpdateOrientationLockButtonAppearance();
-                });
-            };
+            viewModel.ShellModel.OnAccentColorChanged += OnShellAccentColorChanged;
 
             viewModel.SnapToProfileAction = async () => await SnapToPanel(0);
             viewModel.SnapToCameraAction = async () => await SnapToPanel(1);
@@ -1002,6 +995,12 @@ namespace Pocket.Client.Pages
                     return true;
                 }
 
+                if (vm.IsPreviewing)
+                {
+                    vm.CancelCommand.Execute(null);
+                    return true;
+                }
+
                 if (vm.IsGridGalleryOpen)
                 {
                     vm.IsGridGalleryOpen = false;
@@ -1017,7 +1016,7 @@ namespace Pocket.Client.Pages
                 }
 
                 // Scrolled down into the photo feed → scroll back up to the camera first.
-                if (vm.IsViewingFeed)
+                if (vm.IsViewingFeed || _isScrollingToCamera)
                 {
                     vm.ScrollToCameraAction?.Invoke();
                     return true;
@@ -2409,6 +2408,53 @@ namespace Pocket.Client.Pages
             }
 
             await CheckAndRequestCameraPermission();
+        }
+
+        private bool _isCleanedUp;
+
+        private void OnShellAccentColorChanged(string _)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                UpdateFlashButtonAppearance();
+                UpdateOrientationLockButtonAppearance();
+            });
+        }
+
+        public void Cleanup()
+        {
+            if (_isCleanedUp)
+                return;
+            _isCleanedUp = true;
+
+            _orientationLockHideCts?.Cancel();
+            _sliderHideCts?.Cancel();
+            _savedToastCts?.Cancel();
+            _sendFailedToastCts?.Cancel();
+            _emojiRainCts?.Cancel();
+
+            cameraView.PhotoCaptured -= OnPhotoCaptured;
+            cameraView.CapabilitiesChanged -= OnCameraCapabilitiesChanged;
+            cameraView.DeviceOrientationChanged -= OnDeviceOrientationChanged;
+            SwipeContainer.SwipePanUpdated -= OnSwipePanUpdated;
+
+            _isPageVisible = false;
+            UpdateCameraActivity();
+
+#if ANDROID
+            _keyboardPollTimer?.Stop();
+            if (_isLegacyImeSubscribed)
+            {
+                Pocket.Client.Services.LegacyImeHeightTracker.Changed -= CheckKeyboardState;
+                _isLegacyImeSubscribed = false;
+            }
+#endif
+
+            if (BindingContext is CameraPageModel vm)
+            {
+                vm.ShellModel.OnAccentColorChanged -= OnShellAccentColorChanged;
+                vm.Cleanup();
+            }
         }
 
         protected override void OnDisappearing()

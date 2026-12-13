@@ -775,6 +775,37 @@ namespace Pocket.Client.Pages
             }
         }
 
+        private bool _isCleanedUp;
+
+        public void Cleanup()
+        {
+            if (_isCleanedUp)
+                return;
+            _isCleanedUp = true;
+
+            _sendFailedToastCts?.Cancel();
+            _copiedToastCts?.Cancel();
+
+#if ANDROID
+            UnregisterKeyboardVisibilityWatcher();
+#endif
+
+            if (BindingContext is DmPageModel vm)
+            {
+                vm.CancelEditMessageCommand.Execute(null);
+                vm.Cleanup();
+            }
+        }
+
+        protected override void OnParentChanged()
+        {
+            base.OnParentChanged();
+            if (Parent == null)
+            {
+                Cleanup();
+            }
+        }
+
         protected override void OnDisappearing()
         {
             if (BindingContext is DmPageModel vm)

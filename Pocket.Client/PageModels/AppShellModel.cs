@@ -1667,7 +1667,7 @@ namespace Pocket.Client.PageModels
                     SentAt = Pocket.Client.Services.PayloadTime.SentAt(payload),
                     ServerReceivedAt = payload.ServerReceivedAtUtc,
                     IsIncludedInRollcall = false,
-                    IsUnseen = !IsViewingHistory,
+                    IsUnseen = !(IsAppInForeground && IsViewingHistory),
                     SyncStatus = Pocket.Shared.Enums.SyncStatus.Delivered,
                     SenderDisplayName = senderFriend.DisplayName
                 };

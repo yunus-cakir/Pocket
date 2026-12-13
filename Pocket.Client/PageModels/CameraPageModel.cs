@@ -1412,17 +1412,8 @@ namespace Pocket.Client.PageModels
             ShellModel.OnMediaPostSent += HandleMediaPostSent;
             ShellModel.OnMediaPostDelivered += HandleMediaPostDelivered;
             ShellModel.OnMediaPostDeleted += HandleMediaPostDeleted;
-            ShellModel.OnRelativeTimeTick += () =>
-            {
-                foreach (var post in FeedPosts)
-                    post.RefreshRelativeTimeText();
-            };
-            ShellModel.OnPostDeliveryChanged += postId =>
-            {
-                // Keep the preloaded rows of the visible post current, menu open or not.
-                if (CurrentFeedPost?.Id == postId)
-                    _ = LoadPostDeliveryRowsAsync(CurrentFeedPost);
-            };
+            ShellModel.OnRelativeTimeTick += HandleRelativeTimeTick;
+            ShellModel.OnPostDeliveryChanged += HandlePostDeliveryChanged;
             ShellModel.OnConnectionStateChangedEvent += HandleConnectionStateChanged;
             ShellModel.OnDirectMessageReceived += HandleDirectMessageReceived;
             ShellModel.OnDirectMessageSendFailed += HandleDirectMessageSendFailed;
@@ -1438,6 +1429,46 @@ namespace Pocket.Client.PageModels
         }
 
         private readonly Services.SendStateTicker _sendStateTicker;
+        private bool _isCleanedUp;
+
+        private void HandleRelativeTimeTick()
+        {
+            foreach (var post in FeedPosts)
+                post.RefreshRelativeTimeText();
+        }
+
+        private void HandlePostDeliveryChanged(Guid postId)
+        {
+            // Keep the preloaded rows of the visible post current, menu open or not.
+            if (CurrentFeedPost?.Id == postId)
+                _ = LoadPostDeliveryRowsAsync(CurrentFeedPost);
+        }
+
+        public void Cleanup()
+        {
+            if (_isCleanedUp)
+                return;
+            _isCleanedUp = true;
+
+            _reactionCheckCts?.Cancel();
+            _sendStateTicker.Stop();
+
+            ShellModel.OnMediaPostReceived -= HandleMediaPostReceived;
+            ShellModel.OnMediaPostSent -= HandleMediaPostSent;
+            ShellModel.OnMediaPostDelivered -= HandleMediaPostDelivered;
+            ShellModel.OnMediaPostDeleted -= HandleMediaPostDeleted;
+            ShellModel.OnRelativeTimeTick -= HandleRelativeTimeTick;
+            ShellModel.OnPostDeliveryChanged -= HandlePostDeliveryChanged;
+            ShellModel.OnConnectionStateChangedEvent -= HandleConnectionStateChanged;
+            ShellModel.OnDirectMessageReceived -= HandleDirectMessageReceived;
+            ShellModel.OnDirectMessageSendFailed -= HandleDirectMessageSendFailed;
+            ShellModel.OnFriendProfileUpdated -= HandleFriendProfileUpdated;
+            ShellModel.OnUserProfileUpdated -= HandleUserProfileUpdated;
+            ShellModel.OnDataImported -= HandleDataImported;
+
+            if (ShellModel.IsViewingHistory)
+                ShellModel.IsViewingHistory = false;
+        }
 
         private async void HandleDataImported()
         {

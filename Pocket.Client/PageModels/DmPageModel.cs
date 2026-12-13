@@ -364,6 +364,7 @@ namespace Pocket.Client.PageModels
         public Action? ShowCopiedToastAction { get; set; }
 
         private readonly Services.SendStateTicker _sendStateTicker;
+        private bool _isCleanedUp;
 
         public DmPageModel(LocalDatabase database, AppShellModel shellModel)
         {
@@ -386,6 +387,27 @@ namespace Pocket.Client.PageModels
             _shellModel.OnUserProfileUpdated += HandleUserProfileUpdated;
 
             LoadRecentEmojis();
+        }
+
+        public void Cleanup()
+        {
+            if (_isCleanedUp)
+                return;
+            _isCleanedUp = true;
+
+            _sendStateTicker.Stop();
+            SetDmWindowActive(false);
+
+            _shellModel.OnDirectMessageReceived -= HandleDirectMessageReceived;
+            _shellModel.OnDirectMessageDelivered -= HandleDirectMessageDelivered;
+            _shellModel.OnDirectMessageSendFailed -= HandleDirectMessageSendFailed;
+            _shellModel.OnDirectMessageStatusChanged -= HandleDirectMessageStatusChanged;
+            _shellModel.OnDirectMessageDeleted -= HandleDirectMessageDeleted;
+            _shellModel.OnDirectMessageReactionChanged -= HandleDirectMessageReactionChanged;
+            _shellModel.OnDirectMessageEdited -= HandleDirectMessageEdited;
+            _shellModel.OnMediaPostDeleted -= HandleMediaPostDeleted;
+            _shellModel.OnFriendProfileUpdated -= HandleFriendProfileUpdated;
+            _shellModel.OnUserProfileUpdated -= HandleUserProfileUpdated;
         }
 
         public void SetDmWindowActive(bool isActive)

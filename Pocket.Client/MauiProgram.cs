@@ -55,16 +55,16 @@ namespace Pocket.Client
 
             // Pages
             builder.Services.AddTransient<CameraPage>();
-            builder.Services.AddSingleton<AppShell>();
+            builder.Services.AddTransient<AppShell>();
 
-            builder.Services.AddSingleton<FeedPageModel>();
-            builder.Services.AddSingleton<FeedPage>();
+            builder.Services.AddTransient<FeedPageModel>();
+            builder.Services.AddTransient<FeedPage>();
 
             builder.Services.AddTransient<DmPageModel>();
             builder.Services.AddTransient<DmPage>();
 
-            builder.Services.AddSingleton<DmListPageModel>();
-            builder.Services.AddSingleton<DmListPage>();
+            builder.Services.AddTransient<DmListPageModel>();
+            builder.Services.AddTransient<DmListPage>();
 
             return builder.Build();
         }

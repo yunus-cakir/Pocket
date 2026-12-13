@@ -101,6 +101,27 @@ namespace Pocket.Client.Services
             return StartCommandResult.Sticky;
         }
 
+        public override void OnTaskRemoved(Intent? rootIntent)
+        {
+            base.OnTaskRemoved(rootIntent);
+            // When the user swipes Pocket away from Recents, finish MainActivity if the OEM ROM kept a stopped
+            // instance around, while keeping this service alive. The next app launch will create a fresh
+            // MainActivity and AppShell starting on the Camera page.
+            try
+            {
+                if (MainActivity.CurrentInstance != null &&
+                    MainActivity.CurrentInstance.TryGetTarget(out var activity) &&
+                    !activity.IsFinishing && !activity.IsDestroyed)
+                {
+                    activity.FinishAndRemoveTask();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[KeepAlive] OnTaskRemoved cleanup error: {ex.Message}");
+            }
+        }
+
         public override void OnDestroy()
         {
             if (_relayService != null)

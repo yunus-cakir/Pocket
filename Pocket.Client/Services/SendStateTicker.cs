@@ -33,14 +33,17 @@ namespace Pocket.Client.Services
         private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
         private readonly Func<IEnumerable<ISendStateTicking>> _items;
         private bool _running;
+        private bool _stopped;
 
         public SendStateTicker(Func<IEnumerable<ISendStateTicking>> items) => _items = items;
+
+        public void Stop() => _stopped = true;
 
         public void Ensure()
         {
             Microsoft.Maui.ApplicationModel.MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (_running || !_items().Any(i => i.NeedsSendStateTick))
+                if (_stopped || _running || !_items().Any(i => i.NeedsSendStateTick))
                     return;
 
                 var dispatcher = Application.Current?.Dispatcher;
@@ -54,6 +57,12 @@ namespace Pocket.Client.Services
 
         private bool Tick()
         {
+            if (_stopped)
+            {
+                _running = false;
+                return false;
+            }
+
             bool keepTicking = false;
             foreach (var item in _items().ToList())
             {

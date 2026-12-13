@@ -255,15 +255,19 @@ namespace Pocket.Client
 
         protected override void OnCreate(Bundle? savedInstanceState)
         {
+            bool isInitialLaunch = savedInstanceState == null;
+            CurrentInstance = new System.WeakReference<MainActivity>(this);
             MainApplication.NormalizeMetrics(Resources);
-            base.OnCreate(savedInstanceState);
+            // Pass null so Android never restores stale Shell fragments or scroll positions from a killed activity;
+            // every new activity launch starts cleanly on the Camera page.
+            base.OnCreate(null);
             MainApplication.NormalizeMetrics(Resources);
             ConfigureSystemBars();
             Pocket.Client.Services.NotificationService.EnsureChannelInitialized(this);
             Pocket.Client.Services.RelayKeepAliveService.Start(this);
             // On Android 13+ the notification permission dialog and the battery dialog would open at the
             // same moment and cover each other; the battery one then waits for the permission result.
-            if (!EnsureNotificationPermission() && savedInstanceState == null)
+            if (!EnsureNotificationPermission() && isInitialLaunch)
                 Pocket.Client.Services.BatteryOptimizationHelper.RequestOnceOnStartup(this);
             HandleNotificationIntent(Intent);
         }
@@ -299,6 +303,8 @@ namespace Pocket.Client
             return false;
         }
 
+        internal static System.WeakReference<MainActivity>? CurrentInstance { get; private set; }
+
         // False until the activity actually resumes: the process may also be running only for the
         // keep-alive service, with no UI on screen (notifications must then be shown).
         public static bool IsActivityResumed { get; private set; }
@@ -325,6 +331,11 @@ namespace Pocket.Client
 
         protected override void OnDestroy()
         {
+            IsActivityResumed = false;
+            if (CurrentInstance != null && CurrentInstance.TryGetTarget(out var current) && ReferenceEquals(current, this))
+            {
+                CurrentInstance = null;
+            }
             Pocket.Client.Services.LegacyImeHeightTracker.Detach();
             base.OnDestroy();
         }
