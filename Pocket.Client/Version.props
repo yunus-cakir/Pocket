@@ -7,8 +7,8 @@
 		  PocketSourceFingerprint Hash of Pocket.Client + Pocket.Shared at the last version change; used to detect new changes.
 	-->
 	<PropertyGroup>
-		<PocketVersion>1.1.0</PocketVersion>
+		<PocketVersion>1.2.0</PocketVersion>
 		<PocketBuildNumber>4</PocketBuildNumber>
-		<PocketSourceFingerprint>12a167b49bbd3c7550e6f392766d2b5daf9b885a</PocketSourceFingerprint>
+		<PocketSourceFingerprint>2c7d0ac0c8075ecac71c9ce41489083706dc80eb</PocketSourceFingerprint>
 	</PropertyGroup>
 </Project>
