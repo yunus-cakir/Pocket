@@ -8,7 +8,7 @@
 	-->
 	<PropertyGroup>
 		<PocketVersion>1.2.0</PocketVersion>
-		<PocketBuildNumber>4</PocketBuildNumber>
+		<PocketBuildNumber>5</PocketBuildNumber>
 		<PocketSourceFingerprint>2c7d0ac0c8075ecac71c9ce41489083706dc80eb</PocketSourceFingerprint>
 	</PropertyGroup>
 </Project>
